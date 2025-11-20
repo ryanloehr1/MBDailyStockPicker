@@ -22,7 +22,7 @@ MANUAL_ENTRIES_FILE = "manual_entries.json"
 try:
     nlp = spacy.load("en_core_web_sm")
 except:
-    print("⚠️  spaCy model not found. Install via: python -m spacy download en_core_web_sm")
+    print("spaCy model not found. Install via: python -m spacy download en_core_web_sm")
     nlp = None
 
 def fetch_podcast_episodes(feed_url):
@@ -57,71 +57,77 @@ def save_manual_entries(entries):
         json.dump(entries, indent=2, fp=f)
 
 def find_sotw_sentence(text):
-    """
-    Extract the sentence containing "stock of the week".
-    Handles various sentence delimiters.
-    """
+    """Extract the sentence containing 'stock of the week'."""
     text_lower = text.lower()
-    
     if 'stock of the week' not in text_lower:
         return None
     
-    # Split on common sentence delimiters
     sentences = re.split(r'[.!?\n]', text)
-    
     for sentence in sentences:
         if 'stock of the week' in sentence.lower():
             return sentence.strip()
-    
     return None
 
 def extract_candidates_nlp(sentence):
-    """
-    Use spaCy NLP on the specific sentence to extract proper nouns.
-    Much more effective than running on entire description.
-    """
+    """Extract the company name associated with 'stock of the week'."""
     if not nlp or not sentence:
         return []
     
-    doc = nlp(sentence)
-    candidates = []
+    sotw_lower = sentence.lower()
+    sotw_pos = sotw_lower.find('stock of the week')
     
-    # Blacklist of common words/phrases to exclude
+    if sotw_pos == -1:
+        return []
+    
     blacklist = {
         'stock', 'week', 'stock of', 'stock of the', 'stock of the week',
         'the stock', 'the stock of', 'the stock of the week',
         'i', 'a', 'the', 'this', 'that', 'it', 'and', 'or', 'but',
         'making', 'makes', 'made', 'being', 'is', 'are', 'was', 'were',
-        'our', 'your', 'their', 'his', 'her', 'its', 'my',
-        'dog', 'loser', 'winner', 'pick', 'choice', 'day', 'time'
+        'our', 'you', 'their', 'his', 'her', 'its', 'my',
+        'dog', 'loser', 'winner', 'pick', 'choice', 'day', 'time',
+        'next', 'up', 'also', 'plus', 'meanwhile', 'struggling', 'cutting',
+        'new', 'frontrunning', 'company', 'people', 'can', 'get', 'enough'
     }
     
-    # Extract ORG and PRODUCT entities
-    for ent in doc.ents:
-        if ent.label_ in ['ORG', 'PRODUCT', 'GPE']:
-            text = ent.text.strip()
-            if text.lower() not in blacklist:
-                candidates.append(text)
+    text_before = sentence[:sotw_pos].strip()
+    sotw_end = sotw_pos + len('stock of the week')
+    text_after = sentence[sotw_end:].strip()
     
-    # Also extract noun chunks that are capitalized and look like company names
-    for chunk in doc.noun_chunks:
-        text = chunk.text.strip()
-        # Only if it starts with capital letter and is at least 2 characters
-        if text and text[0].isupper() and len(text) >= 2:
-            # Filter out blacklisted words (exact match only)
-            if text.lower() not in blacklist and text not in candidates:
-                candidates.append(text)
+    text_before = re.sub(r'\s+(and|or|plus|also|meanwhile|while)\s*$', '', text_before, flags=re.IGNORECASE).strip()
+    text_after = re.split(r'(while|and|but|because|however|the dog)', text_after)[0].strip()
+    text_after = re.sub(r',\s*$', '', text_after).strip()
     
-    return candidates
+    for text_segment in [text_after, text_before]:
+        if not text_segment:
+            continue
+        
+        doc = nlp(text_segment)
+        candidates = []
+        
+        for ent in doc.ents:
+            if ent.label_ in ['ORG', 'PRODUCT']:
+                text = ent.text.strip()
+                if text.lower() not in blacklist:
+                    candidates.append(text)
+        
+        if not candidates:
+            for chunk in doc.noun_chunks:
+                text = chunk.text.strip()
+                if text and text[0].isupper() and len(text) >= 2:
+                    if text.lower() not in blacklist:
+                        candidates.append(text)
+        
+        if candidates:
+            return [candidates[-1]]
+    
+    return []
 
 def ask_user_for_company(date_str, episode_title):
-    """
-    Prompt user to enter company name manually.
-    Only called when extraction fails.
-    """
-    print(f"\n   ⚠️  Could not automatically find company for {date_str}")
+    """Prompt user to enter company name manually."""
+    print(f"\n   Could not automatically find company for {date_str}")
     print(f"   Episode: {episode_title[:70]}")
-    print(f"   Enter company name (or 'skip' to skip): ", end='', flush=True)
+    print(f"   Enter company name (or 'skip'): ", end='', flush=True)
     
     response = input().strip()
     
@@ -131,53 +137,25 @@ def ask_user_for_company(date_str, episode_title):
     return response if response else None
 
 def extract_stock_mentions(description, title, pub_date, ticker_cache, manual_entries):
-    """
-    Smart extraction combining multiple strategies:
-    1. Find the specific sentence with "stock of the week"
-    2. Use NLP on just that sentence
-    3. Use pattern-based extraction as fallback
-    4. Ask user if ambiguous
-    """
-    
+    """Extract stock mentions with NLP and manual fallback."""
     text = f"{title}. {description}"
     date_key = pub_date.strftime('%Y-%m-%d')
     
-    # Check if already manually entered
     if date_key in manual_entries:
         company = manual_entries[date_key]
         print(f"   Using manual entry: '{company}'")
         return [company]
     
-    # Find the specific sentence with "stock of the week"
     sotw_sentence = find_sotw_sentence(text)
     
     if not sotw_sentence:
         return []
     
-    print(f"   Found SOTW context: {sotw_sentence[:80]}...")
+    print(f"   Found SOTW: {sotw_sentence[:80]}...")
     
-    # Strategy 1: Extract using NLP on the focused sentence
-    candidates = extract_candidates_nlp(sotw_sentence)
+    companies = extract_candidates_nlp(sotw_sentence)
     
-    # Strategy 2: Pattern-based fallback for common cases
-    if not candidates:
-        # Pattern: "Company (ticker)" in sentence
-        pattern = r'([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?)\s*\(\$?([A-Z]{1,5})\)'
-        matches = re.finditer(pattern, sotw_sentence)
-        for match in matches:
-            company = match.group(1).strip()
-            ticker = match.group(2).strip()
-            candidates.append(company)
-            if company not in ticker_cache:
-                ticker_cache[company] = ticker
-                save_ticker_cache(ticker_cache)
-    
-    # Clean candidates
-    candidates = list(dict.fromkeys(candidates))  # Remove duplicates
-    candidates = [c.strip() for c in candidates if c.strip() and len(c.strip()) > 1]
-    
-    if not candidates:
-        # Ask user
+    if not companies:
         company = ask_user_for_company(date_key, title)
         if company:
             manual_entries[date_key] = company
@@ -185,25 +163,23 @@ def extract_stock_mentions(description, title, pub_date, ticker_cache, manual_en
             return [company]
         return []
     
-    if len(candidates) == 1:
-        return candidates
+    if len(companies) == 1:
+        return companies
     
-    # Multiple candidates - show user and ask
-    print(f"   Found {len(candidates)} candidates: {', '.join(candidates)}")
-    print(f"   Which company? (enter number 1-{len(candidates)} or type name): ", end='', flush=True)
+    print(f"   Found {len(companies)} candidates: {', '.join(companies)}")
+    print(f"   Which? (1-{len(companies)} or type name): ", end='', flush=True)
     response = input().strip()
     
     try:
         idx = int(response) - 1
-        if 0 <= idx < len(candidates):
-            selected = candidates[idx]
+        if 0 <= idx < len(companies):
+            selected = companies[idx]
             manual_entries[date_key] = selected
             save_manual_entries(manual_entries)
             return [selected]
     except:
         pass
     
-    # User typed a company name
     if response:
         manual_entries[date_key] = response
         save_manual_entries(manual_entries)
@@ -230,9 +206,9 @@ def search_ticker_api(company_name):
             if quotes:
                 ticker = quotes[0].get('symbol')
                 name = quotes[0].get('longname') or quotes[0].get('shortname')
-                print(f"   ✓ API: {ticker} ({name})")
+                print(f"   API: {ticker} ({name})")
                 return ticker
-    except Exception as e:
+    except:
         pass
     
     return None
@@ -341,10 +317,10 @@ def main():
             ticker = company_to_ticker(company, ticker_cache)
             
             if ticker is None:
-                print(f"   ✗ Could not find ticker\n")
+                print(f"   Could not find ticker\n")
                 continue
             
-            print(f"   → {company} = {ticker}\n")
+            print(f"   {company} = {ticker}\n")
             
             stock_picks.append({
                 'date': pub_datetime,
