@@ -17,6 +17,8 @@ INVESTMENT_AMOUNT = 1000
 HOLD_PERIOD_DAYS = 365
 TICKER_CACHE_FILE = "ticker_cache.json"
 MANUAL_ENTRIES_FILE = "manual_entries.json"
+# Episodes published before this date will be skipped. Use UTC timezone aware object.
+START_DATE_FILTER = datetime(2025, 1, 1, tzinfo=pytz.utc) 
 
 # Load spaCy model
 try:
@@ -24,6 +26,23 @@ try:
 except:
     print("spaCy model not found. Install via: python -m spacy download en_core_web_sm")
     nlp = None
+
+# --- New Helper Function for Ticker Confirmation ---
+def confirm_ticker(company_name, suggested_ticker):
+    """Prompts the user to confirm or correct the suggested ticker."""
+    print(f"\n   Ticker suggested for '{company_name}': {suggested_ticker}")
+    print(f"   Is this correct? (Y/n/type new ticker/skip): ", end='', flush=True)
+    # Using input() as in the original script
+    response = input().strip()
+    
+    if response.lower() in ('y', ''):
+        return suggested_ticker # Confirmed
+    if response.lower() in ('n', 'skip'):
+        return None # Rejected/Skipped
+    
+    return response.upper() # User provided a new ticker
+
+# --- Original Functions ---
 
 def fetch_podcast_episodes(feed_url):
     """Fetch all episodes from the RSS feed."""
@@ -125,9 +144,9 @@ def extract_candidates_nlp(sentence):
 
 def ask_user_for_company(date_str, episode_title):
     """Prompt user to enter company name manually."""
-    print(f"\n   Could not automatically find company for {date_str}")
-    print(f"   Episode: {episode_title[:70]}")
-    print(f"   Enter company name (or 'skip'): ", end='', flush=True)
+    print(f"\n   Could not automatically find company for {date_str}")
+    print(f"   Episode: {episode_title[:70]}")
+    print(f"   Enter company name (or 'skip'): ", end='', flush=True)
     
     response = input().strip()
     
@@ -141,17 +160,29 @@ def extract_stock_mentions(description, title, pub_date, ticker_cache, manual_en
     text = f"{title}. {description}"
     date_key = pub_date.strftime('%Y-%m-%d')
     
+    # Check manual cache first
     if date_key in manual_entries:
         company = manual_entries[date_key]
-        print(f"   Using manual entry: '{company}'")
-        return [company]
+        if company.lower() != 'skip':
+            print(f"   Using manual entry: '{company}'")
+            return [company]
+        return [] # If manually skipped
     
     sotw_sentence = find_sotw_sentence(text)
     
     if not sotw_sentence:
+        # If SOTW not found AND not in manual cache, ask user
+        company = ask_user_for_company(date_key, title)
+        if company:
+            manual_entries[date_key] = company
+            save_manual_entries(manual_entries)
+            return [company]
+        # If user skips, save the skip result to the manual entries
+        manual_entries[date_key] = 'skip'
+        save_manual_entries(manual_entries)
         return []
     
-    print(f"   Found SOTW: {sotw_sentence[:80]}...")
+    print(f"   Found SOTW: {sotw_sentence[:80]}...")
     
     companies = extract_candidates_nlp(sotw_sentence)
     
@@ -161,13 +192,16 @@ def extract_stock_mentions(description, title, pub_date, ticker_cache, manual_en
             manual_entries[date_key] = company
             save_manual_entries(manual_entries)
             return [company]
+        manual_entries[date_key] = 'skip'
+        save_manual_entries(manual_entries)
         return []
     
     if len(companies) == 1:
+        # One candidate found, proceed to ticker lookup
         return companies
     
-    print(f"   Found {len(companies)} candidates: {', '.join(companies)}")
-    print(f"   Which? (1-{len(companies)} or type name): ", end='', flush=True)
+    print(f"   Found {len(companies)} candidates: {', '.join(companies)}")
+    print(f"   Which? (1-{len(companies)} or type name): ", end='', flush=True)
     response = input().strip()
     
     try:
@@ -185,15 +219,17 @@ def extract_stock_mentions(description, title, pub_date, ticker_cache, manual_en
         save_manual_entries(manual_entries)
         return [response]
     
+    manual_entries[date_key] = 'skip'
+    save_manual_entries(manual_entries)
     return []
 
 def search_ticker_api(company_name):
-    """Search for ticker using Yahoo Finance API."""
+    """Search for ticker using Yahoo Finance API, prioritizing public equities."""
     try:
         url = "https://query2.finance.yahoo.com/v1/finance/search"
         params = {
             'q': company_name,
-            'quotesCount': 5,
+            'quotesCount': 10,  # Search more results to find an equity
             'newsCount': 0,
             'enableFuzzyQuery': False,
         }
@@ -203,26 +239,51 @@ def search_ticker_api(company_name):
         if response.status_code == 200:
             data = response.json()
             quotes = data.get('quotes', [])
+            
+            # --- Ticker Filtering Logic Added ---
+            for quote in quotes:
+                # Prioritize US Equities
+                if quote.get('quoteType') == 'EQUITY' and quote.get('exchange') in ['NMS', 'NYQ', 'NGM']:
+                    ticker = quote.get('symbol')
+                    name = quote.get('longname') or quote.get('shortname')
+                    print(f"   API found Equity: {ticker} ({name})")
+                    return ticker
+            
+            # Fallback: take the very first result if no Equity was found
             if quotes:
                 ticker = quotes[0].get('symbol')
                 name = quotes[0].get('longname') or quotes[0].get('shortname')
-                print(f"   API: {ticker} ({name})")
+                print(f"   API Fallback: {ticker} ({name}) - Quote Type: {quotes[0].get('quoteType')}")
                 return ticker
-    except:
+            
+    except Exception as e:
+        print(f"API search failed: {e}")
         pass
     
     return None
 
 def company_to_ticker(company_name, cache):
-    """Convert company name to ticker."""
-    if company_name in cache:
-        return cache[company_name]
+    """Convert company name to ticker with user confirmation/correction."""
     
-    ticker = search_ticker_api(company_name)
-    if ticker:
-        cache[company_name] = ticker
-        save_ticker_cache(cache)
+    # 1. Check Cache
+    if company_name in cache:
+        ticker = cache[company_name]
+        print(f"   Using cached ticker: {ticker}")
         return ticker
+    
+    # 2. Search API
+    suggested_ticker = search_ticker_api(company_name)
+    
+    if not suggested_ticker:
+        return None
+
+    # 3. Confirmation Step
+    confirmed_ticker = confirm_ticker(company_name, suggested_ticker)
+    
+    if confirmed_ticker:
+        cache[company_name] = confirmed_ticker.upper()
+        save_ticker_cache(cache)
+        return confirmed_ticker.upper()
     
     return None
 
@@ -291,36 +352,51 @@ def main():
     
     print("Processing episodes with 'Stock of the Week'...\n")
     stock_picks = []
+    skipped_count = 0
     
     for episode in episodes:
         title = episode.get('title', '')
         description = episode.get('description', '') or episode.get('summary', '')
-        pub_date = episode.get('published', '')
+        pub_date_raw = episode.get('published', '')
         
-        if 'stock of the week' not in description.lower() and 'stock of the week' not in title.lower():
-            continue
-        
+        # --- START DATE LOGIC ---
         try:
-            pub_datetime = parse_date(pub_date)
+            pub_datetime = parse_date(pub_date_raw)
+            # Make pub_datetime timezone-aware for comparison with START_DATE_FILTER
+            if pub_datetime.tzinfo is None:
+                pub_datetime = pytz.utc.localize(pub_datetime)
         except:
+            # Skip episode if the date cannot be parsed
             continue
+        
+        if pub_datetime < START_DATE_FILTER:
+            skipped_count += 1
+            continue
+        # --- END OF START DATE LOGIC ---
+        
+        # Check for keywords, but still run extraction if a manual entry exists for this date.
+        if 'stock of the week' not in description.lower() and 'stock of the week' not in title.lower():
+            date_key = pub_datetime.strftime('%Y-%m-%d')
+            if date_key not in manual_entries:
+                 continue
         
         print(f"📅 {pub_datetime.date()} - {title[:50]}")
         
         companies = extract_stock_mentions(description, title, pub_datetime, ticker_cache, manual_entries)
         
         if not companies:
-            print(f"   Skipped.\n")
+            print(f"   Skipped.\n")
             continue
         
         for company in companies:
-            ticker = company_to_ticker(company, ticker_cache)
+            # Ticker confirmation happens inside company_to_ticker
+            ticker = company_to_ticker(company, ticker_cache) 
             
             if ticker is None:
-                print(f"   Could not find ticker\n")
+                print(f"   Could not find confirmed ticker for {company}.\n")
                 continue
             
-            print(f"   {company} = {ticker}\n")
+            # No need to print company=ticker here, it's done inside company_to_ticker
             
             stock_picks.append({
                 'date': pub_datetime,
@@ -328,6 +404,9 @@ def main():
                 'company': company,
             })
     
+    if skipped_count > 0:
+        print(f"\nSkipped {skipped_count} episode(s) published before {START_DATE_FILTER.date()}.")
+
     if not stock_picks:
         print("No stock picks found.")
         return
@@ -380,7 +459,7 @@ def main():
     plt.axhline(y=0, color='black', linestyle='-', linewidth=0.5)
     plt.xlabel('Stock Pick (chronological)')
     plt.ylabel('Return (%)')
-    plt.title(f'Morning Brew "Stock of the Week" Performance\n({HOLD_PERIOD_DAYS} day holding period)')
+    plt.title(f'Podcast "Stock of the Week" Performance\n({HOLD_PERIOD_DAYS} day holding period)')
     plt.xticks(range(len(df)), df['Ticker'], rotation=45)
     plt.tight_layout()
     plt.grid(axis='y', alpha=0.3)
