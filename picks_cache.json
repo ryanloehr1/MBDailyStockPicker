@@ -1,0 +1,962 @@
+{
+  "2024-01-04": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-01-05": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-01-11": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-01-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-01-18": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-01-19": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-01-25": {
+    "ticker": "TSLA",
+    "company": "Tesla Inc"
+  },
+  "2024-01-26": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-01": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-02": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-08": {
+    "ticker": "UBER",
+    "company": "Uber Technologies Inc"
+  },
+  "2024-02-09": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-15": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-16": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-22": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2024-02-23": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-02-29": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-01": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-07": {
+    "ticker": "NYCB",
+    "company": "New York Community Bank"
+  },
+  "2024-03-08": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-14": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-15": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-21": {
+    "ticker": "RDDT",
+    "company": "Reddit Inc"
+  },
+  "2024-03-22": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-28": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-03-29": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-04": {
+    "ticker": "DIS",
+    "company": "The Walt Disney Company"
+  },
+  "2024-04-05": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-11": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-18": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-19": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-25": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-04-26": {
+    "ticker": "CMG",
+    "company": "Chipotle Mexican Grill Inc"
+  },
+  "2024-05-02": {
+    "ticker": "WING",
+    "company": "Wingstop Inc"
+  },
+  "2024-05-03": {
+    "ticker": "CVNA",
+    "company": "Carvana Co"
+  },
+  "2024-05-09": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-05-10": {
+    "ticker": "RDDT",
+    "company": "Reddit Inc"
+  },
+  "2024-05-16": {
+    "ticker": "NFLX",
+    "company": "Netflix Inc"
+  },
+  "2024-05-17": {
+    "ticker": "WMT",
+    "company": "Walmart Inc"
+  },
+  "2024-05-23": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2024-05-24": {
+    "ticker": "MRNA",
+    "company": "Moderna Inc"
+  },
+  "2024-05-30": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-05-31": {
+    "ticker": "ANF",
+    "company": "Abercrombie & Fitch Co."
+  },
+  "2024-06-06": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-06-07": {
+    "ticker": "NVDA",
+    "company": "NVIDIA Corporation"
+  },
+  "2024-06-13": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-06-14": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2024-06-20": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2024-06-21": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-06-27": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-06-28": {
+    "ticker": null,
+    "company": "Al Michaels"
+  },
+  "2024-07-04": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-07-05": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-07-11": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-07-12": {
+    "ticker": "COST",
+    "company": "Costco Wholesale Corporation"
+  },
+  "2024-07-18": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-07-19": {
+    "ticker": null,
+    "company": "Small-cap companies"
+  },
+  "2024-07-25": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2024-07-26": {
+    "ticker": "LUV",
+    "company": "Southwest Airlines Co"
+  },
+  "2024-08-01": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-08-02": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2024-08-08": {
+    "ticker": "DIS",
+    "company": "The Walt Disney Company"
+  },
+  "2024-08-09": {
+    "ticker": "LLY",
+    "company": "Eli Lilly and Company"
+  },
+  "2024-08-15": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-08-16": {
+    "ticker": "WMT",
+    "company": "Walmart Inc"
+  },
+  "2024-08-22": {
+    "ticker": "F",
+    "company": "Ford Motor Company"
+  },
+  "2024-08-23": {
+    "ticker": "PTON",
+    "company": "Peloton Interactive Inc"
+  },
+  "2024-08-29": {
+    "ticker": "BRK.B",
+    "company": "Berkshire Hathaway Inc"
+  },
+  "2024-08-30": {
+    "ticker": "XPEV",
+    "company": "XPeng Inc"
+  },
+  "2024-09-05": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-09-06": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-09-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-09-13": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-09-19": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-09-20": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-09-26": {
+    "ticker": "META",
+    "company": "Meta Platforms Inc"
+  },
+  "2024-09-27": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-10-03": {
+    "ticker": "STLA",
+    "company": "Stellantis N.V."
+  },
+  "2024-10-04": {
+    "ticker": "JOBY",
+    "company": "Joby Aviation"
+  },
+  "2024-10-10": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-10-11": {
+    "ticker": "PLTR",
+    "company": "Palantir Technologies"
+  },
+  "2024-10-17": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-10-18": {
+    "ticker": "EXPE",
+    "company": "Expedia Group Inc"
+  },
+  "2024-10-24": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-10-25": {
+    "ticker": "PM",
+    "company": "Philip Morris International Inc"
+  },
+  "2024-10-31": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-11-01": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-11-07": {
+    "ticker": "TSLA",
+    "company": "Tesla Inc"
+  },
+  "2024-11-08": {
+    "ticker": null,
+    "company": "Private prison business"
+  },
+  "2024-11-14": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-11-15": {
+    "ticker": "DIS",
+    "company": "The Walt Disney Company"
+  },
+  "2024-11-21": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-11-22": {
+    "ticker": "MSTR",
+    "company": "MicroStrategy Incorporated"
+  },
+  "2024-11-28": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-11-29": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-12-05": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-12-06": {
+    "ticker": "HOOD",
+    "company": "Robinhood Markets Inc"
+  },
+  "2024-12-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-12-13": {
+    "ticker": "GOOGL",
+    "company": "Google"
+  },
+  "2024-12-19": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-12-20": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-12-26": {
+    "ticker": null,
+    "company": null
+  },
+  "2024-12-27": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-02": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-03": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-09": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-10": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-16": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-17": {
+    "ticker": "NTDOY",
+    "company": "Nintendo Co., Ltd."
+  },
+  "2025-01-23": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-01-24": {
+    "ticker": "WMT",
+    "company": "Walmart Inc"
+  },
+  "2025-01-30": {
+    "ticker": "MSFT",
+    "company": "Microsoft Corporation"
+  },
+  "2025-01-31": {
+    "ticker": "EAT",
+    "company": "The Chefs' Warehouse Inc"
+  },
+  "2025-02-06": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-02-07": {
+    "ticker": "WDAY",
+    "company": "Workday Inc"
+  },
+  "2025-02-13": {
+    "ticker": "ANDR",
+    "company": "Anduril Industries"
+  },
+  "2025-02-14": {
+    "ticker": "DASH",
+    "company": "DoorDash Inc"
+  },
+  "2025-02-20": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2025-02-21": {
+    "ticker": "HIMS",
+    "company": "Hims & Hers Health Inc"
+  },
+  "2025-02-27": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2025-02-28": {
+    "ticker": null,
+    "company": "MrBeast"
+  },
+  "2025-03-06": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-03-07": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-03-13": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-03-14": {
+    "ticker": "INTC",
+    "company": "Intel Corporation"
+  },
+  "2025-03-20": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-03-21": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-03-27": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-03-28": {
+    "ticker": "TSLA",
+    "company": "Tesla Inc"
+  },
+  "2025-04-03": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-04-04": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-04-10": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-04-11": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-04-17": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-04-18": {
+    "ticker": "HTZ",
+    "company": "Hertz Global Holdings Inc"
+  },
+  "2025-04-24": {
+    "ticker": "NKE",
+    "company": "Nike Inc"
+  },
+  "2025-04-25": {
+    "ticker": "ZYN",
+    "company": "Zyn"
+  },
+  "2025-05-01": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-05-02": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-05-08": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2025-05-09": {
+    "ticker": "SN",
+    "company": "SharkNinja Operating LLC"
+  },
+  "2025-05-15": {
+    "ticker": "BA",
+    "company": "Boeing Company"
+  },
+  "2025-05-16": {
+    "ticker": "COIN",
+    "company": "Coinbase Global Inc"
+  },
+  "2025-05-22": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-05-23": {
+    "ticker": null,
+    "company": "Bitcoin"
+  },
+  "2025-05-29": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2025-05-30": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-06-05": {
+    "ticker": "WFC",
+    "company": "Wells Fargo & Company"
+  },
+  "2025-06-06": {
+    "ticker": "CRO",
+    "company": "Circle"
+  },
+  "2025-06-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-06-13": {
+    "ticker": null,
+    "company": "OpenAI ChatGPT"
+  },
+  "2025-06-19": {
+    "ticker": "USX",
+    "company": "United States Steel Corporation"
+  },
+  "2025-06-20": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2025-06-26": {
+    "ticker": "BP",
+    "company": "BP plc"
+  },
+  "2025-06-27": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2025-07-03": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-07-04": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-07-10": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-07-11": {
+    "ticker": "DAL",
+    "company": "Delta Air Lines Inc"
+  },
+  "2025-07-17": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-07-18": {
+    "ticker": "UBER",
+    "company": "Uber Technologies Inc"
+  },
+  "2025-07-24": {
+    "ticker": "AMZN",
+    "company": "Amazon.com Inc"
+  },
+  "2025-07-25": {
+    "ticker": "GOOGL",
+    "company": "Alphabet Inc"
+  },
+  "2025-07-31": {
+    "ticker": "META",
+    "company": "Meta Platforms Inc"
+  },
+  "2025-08-01": {
+    "ticker": null,
+    "company": "Figma"
+  },
+  "2025-08-07": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2025-08-08": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-08-14": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-08-15": {
+    "ticker": null,
+    "company": "Cryptocurrency"
+  },
+  "2025-08-21": {
+    "ticker": "PMCB",
+    "company": "Pop Mart International Group Limited"
+  },
+  "2025-08-22": {
+    "ticker": "WMT",
+    "company": "Walmart Inc"
+  },
+  "2025-08-28": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-08-29": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-09-04": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-09-05": {
+    "ticker": "AEO",
+    "company": "American Eagle Outfitters Inc"
+  },
+  "2025-09-11": {
+    "ticker": "ORCL",
+    "company": "Oracle Corporation"
+  },
+  "2025-09-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-09-18": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-09-19": {
+    "ticker": "INTC",
+    "company": "Intel Corporation"
+  },
+  "2025-09-25": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-09-26": {
+    "ticker": "IBM",
+    "company": "International Business Machines Corporation"
+  },
+  "2025-10-02": {
+    "ticker": "PTON",
+    "company": "Peloton Interactive Inc"
+  },
+  "2025-10-03": {
+    "ticker": "FICO",
+    "company": "Fair Isaac Corporation"
+  },
+  "2025-10-09": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-10": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-16": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-17": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-23": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-24": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-30": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-10-31": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2025-11-06": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-11-07": {
+    "ticker": "SNAP",
+    "company": "Snap Inc."
+  },
+  "2025-11-13": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-11-14": {
+    "ticker": "CSCO",
+    "company": "Cisco Systems"
+  },
+  "2025-11-20": {
+    "ticker": "NVDA",
+    "company": "Nvidia Corporation"
+  },
+  "2025-11-21": {
+    "ticker": "WMT",
+    "company": "Walmart Inc"
+  },
+  "2025-11-27": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-11-28": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-12-04": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-12-05": {
+    "ticker": "AEO",
+    "company": "American Eagle Outfitters Inc"
+  },
+  "2025-12-11": {
+    "ticker": "ORCL",
+    "company": "Oracle Corporation"
+  },
+  "2025-12-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-12-18": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-12-19": {
+    "ticker": "MDL",
+    "company": "Medline Industries"
+  },
+  "2025-12-25": {
+    "ticker": null,
+    "company": null
+  },
+  "2025-12-26": {
+    "ticker": "AEO",
+    "company": "American Eagle Outfitters Inc"
+  },
+  "2026-01-01": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-02": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-08": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-09": {
+    "ticker": "SNDK",
+    "company": "SanDisk Corporation"
+  },
+  "2026-01-15": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-16": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-22": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-23": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-01-29": {
+    "ticker": "SBUX",
+    "company": "Starbucks Corporation"
+  },
+  "2026-01-30": {
+    "ticker": "ZM",
+    "company": "Zoom Video Communications Inc"
+  },
+  "2026-02-05": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-02-06": {
+    "ticker": "CAT",
+    "company": "Caterpillar Inc"
+  },
+  "2026-02-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-02-13": {
+    "ticker": "GLW",
+    "company": "Corning Incorporated"
+  },
+  "2026-02-19": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-02-20": {
+    "ticker": "ETSY",
+    "company": "Etsy Inc"
+  },
+  "2026-02-26": {
+    "ticker": "NVDA",
+    "company": "NVIDIA Corporation"
+  },
+  "2026-02-27": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-03-05": {
+    "ticker": "AAPL",
+    "company": "Apple Inc"
+  },
+  "2026-03-06": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-03-12": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-03-13": {
+    "ticker": "NTDOY",
+    "company": "Nintendo Co., Ltd."
+  },
+  "2026-03-19": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-03-20": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-03-26": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-03-27": {
+    "ticker": "CLIR",
+    "company": "Clear Secure Inc"
+  },
+  "2026-04-02": {
+    "ticker": "NKE",
+    "company": "Nike Inc"
+  },
+  "2026-04-03": {
+    "ticker": "LLY",
+    "company": "Eli Lilly and Company"
+  },
+  "2026-04-09": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-04-10": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-04-16": {
+    "ticker": null,
+    "company": null
+  },
+  "2026-04-17": {
+    "ticker": null,
+    "company": null
+  }
+}

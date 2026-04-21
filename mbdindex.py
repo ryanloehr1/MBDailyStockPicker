@@ -44,7 +44,7 @@ from dateutil.parser import parse as parse_date
 RSS_FEED_URL        = "https://feeds.megaphone.fm/MOBI8777994188"
 INVESTMENT_PER_WEEK = 1_000          # dollars invested each Friday
 HOLD_PERIOD_DAYS    = 365
-START_DATE          = datetime(2025, 1, 1, tzinfo=pytz.utc)
+START_DATE          = datetime(2024, 1, 1, tzinfo=pytz.utc)
 BENCHMARK_TICKER    = "SPY"          # S&P 500 proxy
 CACHE_FILE          = "picks_cache.json"
 ANTHROPIC_KEY       = os.getenv("ANTHROPIC_KEY", "")
@@ -53,8 +53,11 @@ ANTHROPIC_KEY       = os.getenv("ANTHROPIC_KEY", "")
 
 def load_cache() -> dict:
     if os.path.exists(CACHE_FILE):
-        with open(CACHE_FILE) as f:
-            return json.load(f)
+        try:
+            with open(CACHE_FILE) as f:
+                return json.load(f)
+        except (json.JSONDecodeError, ValueError):
+            print(f"  ⚠  Cache file was corrupt or empty — starting fresh.")
     return {}
 
 def save_cache(cache: dict):
@@ -80,7 +83,7 @@ def fetch_episodes() -> list[dict]:
             continue
         # Stock of the Week only appears on Fridays. Keep Friday (4) and
         # Thursday (3) as a fallback in case the episode drops a day early.
-        if pub.weekday() not in (31, 4):
+        if pub.weekday() not in (3, 4):
             continue
         episodes.append({
             "date":        pub,
@@ -95,15 +98,19 @@ def fetch_episodes() -> list[dict]:
 # ── Claude extraction ─────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """You are a research assistant parsing podcast show notes for Morning Brew Daily.
-Your job: extract the "Stock of the Week" pick from the provided episode text.
+Your ONLY job: extract the "Stock of the Week" (NOT the dog of the week) pick from the episode text.
 
 Rules:
-- Return ONLY valid JSON, no markdown fences, no explanation.
-- Schema: {"ticker": "AAPL", "company": "Apple"}
-- If no Stock of the Week is mentioned, return: {"ticker": null, "company": null}
-- ticker must be the primary US exchange ticker symbol (NYSE or NASDAQ).
-- Do NOT return ETFs, mutual funds, or non-US-listed equities unless clearly stated.
-- If the company is mentioned but you are unsure of the ticker, set ticker to null and fill company.
+- Return ONLY a single valid JSON object. No markdown, no arrays, no explanation.
+- Schema: {"ticker": "AAPL", "company": "Apple Inc"}
+- The show features TWO stocks each week: a "stock of the week" (bullish pick) and a "dog of the week"
+  (poor performer). You must return ONLY the stock of the week, never the dog.
+- ticker MUST be the exact primary US exchange ticker symbol (NYSE or NASDAQ). Do not guess.
+- If the episode clearly names the stock of the week but you are unsure of the ticker,
+  set ticker to null and fill company with the full company name.
+- If no stock of the week is mentioned at all, return: {"ticker": null, "company": null}
+- Do NOT return ETFs, mutual funds, or non-US-listed equities.
+- Your response must be parseable by Python json.loads(). A single JSON object only.
 """
 
 def extract_with_claude(episode: dict) -> dict:
@@ -120,7 +127,7 @@ def extract_with_claude(episode: dict) -> dict:
     for attempt in range(3):
         try:
             message = client.messages.create(
-                model= "claude-haiku-4-5-20251001",
+                model="claude-haiku-4-5-20251001",
                 max_tokens=100,
                 system=SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": text}],
@@ -227,6 +234,11 @@ def build_picks(episodes: list[dict], cache: dict) -> list[dict]:
         else:
             result = cache[key]
 
+        # Claude occasionally returns a list instead of a plain object.
+        # If so, take the first item that looks like a stock-of-the-week pick.
+        if isinstance(result, list):
+            result = next((r for r in result if isinstance(r, dict)), {})
+
         ticker  = result.get("ticker")
         company = result.get("company")
 
@@ -282,51 +294,264 @@ def build_picks(episodes: list[dict], cache: dict) -> list[dict]:
 
     return picks
 
-# ── Benchmark ─────────────────────────────────────────────────────────────────
+# ── Portfolio value simulation ────────────────────────────────────────────────
 
-def build_benchmark(picks: list[dict]) -> pd.Series:
+def build_portfolio_value(picks: list[dict]) -> tuple[pd.Series, pd.Series]:
     """
-    Simulates the same weekly investment strategy but into SPY instead.
-    Returns a Series of cumulative portfolio value indexed by date.
+    Simulate investing INVESTMENT_PER_WEEK dollars into each pick on its entry
+    date, holding for HOLD_PERIOD_DAYS, then closing the position.
+
+    Also simulates the identical cash flow into SPY for direct comparison.
+
+    Returns two daily Series of total portfolio market value:
+        (podcast_value, spy_value)
+
+    Both start at $0 and grow as positions are opened and marked to market.
+    Since the same dollars go into both on the same dates, any gap between
+    the two lines is purely performance — not a capital deployment difference.
     """
-    now = datetime.now(pytz.utc)
-    rows = []
+    if not picks:
+        return pd.Series(dtype=float), pd.Series(dtype=float)
+
+    now   = datetime.now(pytz.utc)
+    start = min(p["date"] for p in picks)
+
+    # Fetch daily closes for all pick tickers + SPY in one shot
+    all_tickers = list({p["ticker"] for p in picks}) + [BENCHMARK_TICKER]
+    print(f"  Fetching daily price history for {len(all_tickers)} tickers …")
+    raw = yf.download(all_tickers, start=start, end=now, progress=False, auto_adjust=True)
+
+    if isinstance(raw.columns, pd.MultiIndex):
+        closes = raw["Close"]
+    else:
+        # Single ticker edge case
+        closes = raw[["Close"]].rename(columns={"Close": all_tickers[0]})
+
+    closes.index = pd.to_datetime(closes.index).tz_localize(None)
+    trading_days = closes.index
+
+    # Pre-compute entry price for each pick (first trading day on/after entry date)
     for p in picks:
-        buy_date  = p["date"]
-        sell_date = buy_date + timedelta(days=HOLD_PERIOD_DAYS)
-        still_held = sell_date > now
+        entry_ts = pd.Timestamp(p["date"].replace(tzinfo=None))
+        valid = trading_days[trading_days >= entry_ts]
+        p["_entry_ts"]    = valid[0] if len(valid) else None
+        p["_exit_ts"]     = entry_ts + timedelta(days=HOLD_PERIOD_DAYS)
+        ticker = p["ticker"]
+        if p["_entry_ts"] is not None and ticker in closes.columns:
+            ep = closes.loc[p["_entry_ts"], ticker]
+            p["_entry_price_pick"] = ep if pd.notna(ep) and ep > 0 else None
+        else:
+            p["_entry_price_pick"] = None
+        # SPY entry price on same date
+        if p["_entry_ts"] is not None and BENCHMARK_TICKER in closes.columns:
+            sp = closes.loc[p["_entry_ts"], BENCHMARK_TICKER]
+            p["_entry_price_spy"] = sp if pd.notna(sp) and sp > 0 else None
+        else:
+            p["_entry_price_spy"] = None
 
-        buy = get_price_on_date(BENCHMARK_TICKER, buy_date)
-        if buy is None:
-            continue
-        sell = get_current_price(BENCHMARK_TICKER) if still_held else get_price_on_date(BENCHMARK_TICKER, sell_date)
-        if sell is None:
-            continue
-        rows.append({
-            "date":       buy_date,
-            "return_pct": ((sell - buy) / buy) * 100,
-        })
+    portfolio_vals = []
+    spy_vals       = []
 
-    if not rows:
-        return pd.Series(dtype=float)
+    for day in trading_days:
+        port_value = 0.0
+        spy_value  = 0.0
+        for p in picks:
+            if p["_entry_ts"] is None:
+                continue
+            if not (p["_entry_ts"] <= day <= p["_exit_ts"]):
+                continue
+            ticker = p["ticker"]
+            # Podcast pick value
+            if p["_entry_price_pick"] and ticker in closes.columns:
+                cur = closes.loc[day, ticker]
+                if pd.notna(cur):
+                    shares = INVESTMENT_PER_WEEK / p["_entry_price_pick"]
+                    port_value += shares * cur
+            # SPY mirror value
+            if p["_entry_price_spy"] and BENCHMARK_TICKER in closes.columns:
+                cur_spy = closes.loc[day, BENCHMARK_TICKER]
+                if pd.notna(cur_spy):
+                    spy_shares = INVESTMENT_PER_WEEK / p["_entry_price_spy"]
+                    spy_value += spy_shares * cur_spy
 
-    df = pd.DataFrame(rows).sort_values("date")
-    values = [INVESTMENT_PER_WEEK * (1 + r / 100) for r in df["return_pct"]]
-    cumulative = pd.Series(values, index=df["date"]).cumsum()
-    return cumulative
+        portfolio_vals.append(port_value)
+        spy_vals.append(spy_value)
+
+    port_series = pd.Series(portfolio_vals, index=trading_days)
+    spy_series  = pd.Series(spy_vals,       index=trading_days)
+
+    # Zero out days before any money has been deployed
+    first_entry = min(
+        p["_entry_ts"] for p in picks if p["_entry_ts"] is not None
+    )
+    port_series = port_series[port_series.index >= first_entry]
+    spy_series  = spy_series[spy_series.index  >= first_entry]
+
+    return port_series, spy_series
+
+
+def build_benchmark(picks):
+    # Kept for compatibility with main(); actual benchmark is built inside
+    # build_portfolio_value alongside the portfolio.
+    return pd.Series(dtype=float)
+
 
 # ── Chart ─────────────────────────────────────────────────────────────────────
+
+def build_etf_series(picks: list[dict], closes: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """
+    ETF-style series anchored to SPY's price on the first pick date.
+
+    Key design decisions:
+    - Each pick is active from _entry_ts to _exit_ts (entry + HOLD_PERIOD_DAYS).
+    - While active, its contribution is: close[day] / entry_price.
+    - After _exit_ts the position is CLOSED and no longer included. The locked
+      final return is reflected in the ETF value via the compounding approach below.
+    - Equal weight among however many picks are active on a given day.
+    - The ETF value compounds: each week a new position enters the basket at the
+      current ETF value, so early strong returns are preserved as a higher base.
+    """
+    trading_days = closes.index
+
+    first_entry_ts = min(
+        p["_entry_ts"] for p in picks if p.get("_entry_ts") is not None
+    )
+    valid_start = trading_days[trading_days >= first_entry_ts]
+    if len(valid_start) == 0:
+        return pd.Series(dtype=float), pd.Series(dtype=float)
+
+    start_day   = valid_start[0]
+    start_value = float(closes.loc[start_day, BENCHMARK_TICKER])
+    if pd.isna(start_value) or start_value <= 0:
+        return pd.Series(dtype=float), pd.Series(dtype=float)
+
+    # Pre-compute the locked exit price for each pick (last trading day <= exit date)
+    for p in picks:
+        if p.get("_entry_ts") is None or p.get("_entry_price_pick") is None:
+            p["_exit_price"] = None
+            continue
+        ticker = p["ticker"]
+        if ticker not in closes.columns:
+            p["_exit_price"] = None
+            continue
+        # Find last trading day on or before exit date
+        exit_ts = p["_exit_ts"]
+        valid_exit = trading_days[trading_days <= exit_ts]
+        if len(valid_exit) == 0:
+            p["_exit_price"] = None
+            continue
+        exit_day = valid_exit[-1]
+        ep = closes.loc[exit_day, ticker]
+        p["_exit_price"] = float(ep) if pd.notna(ep) and ep > 0 else None
+
+    # Build the ETF value day by day using a compounding nav approach.
+    # nav tracks the current "net asset value" of one share of the ETF.
+    # On each day we compute the equal-weighted average return of active picks
+    # relative to the previous day, and apply that to nav.
+    etf_vals = []
+    spy_vals = []
+
+    days_in_range = trading_days[trading_days >= start_day]
+    prev_day = None
+    nav = start_value
+
+    for day in days_in_range:
+        # Collect day-over-day return ratios for all active picks
+        if prev_day is None:
+            # First day: all picks active from today contribute ratio = 1.0
+            ratios = []
+            for p in picks:
+                if p.get("_entry_ts") != day:
+                    continue
+                if p.get("_entry_price_pick") is None:
+                    continue
+                ticker = p["ticker"]
+                if ticker not in closes.columns:
+                    continue
+                cur = closes.loc[day, ticker]
+                if pd.notna(cur) and cur > 0:
+                    ratios.append(1.0)
+            day_return = 1.0  # no change on first day
+        else:
+            ratios = []
+            for p in picks:
+                if p.get("_entry_ts") is None or p.get("_entry_price_pick") is None:
+                    continue
+                entry = p["_entry_ts"]
+                exit_ = p["_exit_ts"]
+                ticker = p["ticker"]
+                if ticker not in closes.columns:
+                    continue
+
+                # Active yesterday and today
+                if entry <= prev_day and prev_day <= exit_ and entry <= day and day <= exit_:
+                    prev_price = closes.loc[prev_day, ticker]
+                    cur_price  = closes.loc[day,      ticker]
+                    if pd.notna(prev_price) and pd.notna(cur_price) and prev_price > 0:
+                        ratios.append(cur_price / prev_price)
+
+            day_return = sum(ratios) / len(ratios) if ratios else 1.0
+
+        nav = nav * day_return
+        etf_vals.append((day, nav))
+
+        spy_price = closes.loc[day, BENCHMARK_TICKER]
+        if pd.notna(spy_price):
+            spy_vals.append((day, float(spy_price)))
+
+        prev_day = day
+
+    if not etf_vals:
+        return pd.Series(dtype=float), pd.Series(dtype=float)
+
+    ed, ev = zip(*etf_vals)
+    sd, sv = zip(*spy_vals)
+    return pd.Series(list(ev), index=list(ed)), pd.Series(list(sv), index=list(sd))
+
 
 def plot_results(picks: list[dict], benchmark: pd.Series):
     df = pd.DataFrame(picks).sort_values("date")
 
-    # Cumulative portfolio value
-    values = [INVESTMENT_PER_WEEK * (1 + r / 100) for r in df["return_pct"]]
-    portfolio = pd.Series(values, index=df["date"]).cumsum()
-
+    avg_return   = df["return_pct"].mean()
+    win_rate     = (df["return_pct"] >= 0).mean() * 100
     total_invested = len(picks) * INVESTMENT_PER_WEEK
-    total_value    = portfolio.iloc[-1] if not portfolio.empty else 0
-    total_return   = ((total_value - total_invested) / total_invested) * 100
+    total_value  = sum(INVESTMENT_PER_WEEK * (1 + r / 100) for r in df["return_pct"])
+    total_profit = total_value - total_invested
+
+    # Fetch all daily closes once — shared by ETF builder
+    now   = datetime.now(pytz.utc)
+    start = min(p["date"] for p in picks)
+    all_tickers = list({p["ticker"] for p in picks}) + [BENCHMARK_TICKER]
+    print(f"  Fetching daily price history for {len(all_tickers)} tickers ...")
+    raw = yf.download(all_tickers, start=start, end=now, progress=False, auto_adjust=True)
+    if isinstance(raw.columns, pd.MultiIndex):
+        closes = raw["Close"]
+    else:
+        closes = raw[["Close"]].rename(columns={"Close": all_tickers[0]})
+    closes.index = pd.to_datetime(closes.index).tz_localize(None)
+    trading_days = closes.index
+
+    # Pre-compute entry metadata on picks
+    for p in picks:
+        entry_ts = pd.Timestamp(p["date"].replace(tzinfo=None))
+        valid = trading_days[trading_days >= entry_ts]
+        p["_entry_ts"]  = valid[0] if len(valid) else None
+        p["_exit_ts"]   = entry_ts + timedelta(days=HOLD_PERIOD_DAYS)
+        ticker = p["ticker"]
+        if p["_entry_ts"] is not None and ticker in closes.columns:
+            ep = closes.loc[p["_entry_ts"], ticker]
+            p["_entry_price_pick"] = ep if pd.notna(ep) and ep > 0 else None
+        else:
+            p["_entry_price_pick"] = None
+
+    etf, spy_line = build_etf_series(picks, closes)
+
+    n_picks   = len(picks)
+    avg_str   = f"{avg_return:+.1f}"
+    wr_str    = f"{win_rate:.0f}"
+    pnl_str   = f"{total_profit:+,.0f}"
+    etf_final = etf.iloc[-1]      if not etf.empty      else 0.0
+    spy_final = spy_line.iloc[-1] if not spy_line.empty else 0.0
 
     fig, (ax1, ax2) = plt.subplots(
         2, 1, figsize=(14, 10),
@@ -339,44 +564,45 @@ def plot_results(picks: list[dict], benchmark: pd.Series):
         for spine in ax.spines.values():
             spine.set_edgecolor("#333333")
 
-    # ── Top panel: cumulative value ─────────────────────────────────────────
-    ax1.plot(portfolio.index, portfolio.values, color="#00d4aa", linewidth=2.5,
-             label="Podcast picks portfolio")
+    # ── Top panel: ETF-style price, both anchored to SPY start price ───────
+    if not etf.empty and not spy_line.empty:
+        spy_aligned = spy_line.reindex(etf.index, method="nearest")
+        ax1.plot(etf.index, etf.values, color="#00d4aa", linewidth=2,
+                 label=f"MBD picks ETF  ({etf_final:.2f})")
+        ax1.fill_between(etf.index, etf.values, spy_aligned.values,
+                         where=(etf.values >= spy_aligned.values),
+                         alpha=0.10, color="#00d4aa", label="Outperforming SPY")
+        ax1.fill_between(etf.index, etf.values, spy_aligned.values,
+                         where=(etf.values <  spy_aligned.values),
+                         alpha=0.10, color="#ff4d6d", label="Underperforming SPY")
+        ax1.plot(spy_line.index, spy_line.values, color="#888888",
+                 linewidth=1.5, linestyle="--", label=f"SPY  ({spy_final:.2f})")
 
-    if not benchmark.empty:
-        # Scale benchmark to same starting cash
-        bench_scaled = benchmark / benchmark.iloc[0] * portfolio.iloc[0]
-        ax1.plot(bench_scaled.index, bench_scaled.values,
-                 color="#888888", linewidth=1.5, linestyle="--", label="SPY (same cash)")
-
-    ax1.fill_between(portfolio.index, portfolio.values,
-                     portfolio.iloc[0], alpha=0.12, color="#00d4aa")
-    ax1.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
+    ax1.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:.0f}"))
     ax1.set_title(
-        f"Morning Brew Daily — Stock of the Week Portfolio\n"
-        f"${total_invested:,.0f} invested  →  ${total_value:,.0f}  ({total_return:+.1f}%)",
-        color="white", fontsize=14, pad=12,
+        f"Morning Brew Daily  -  Stock of the Week vs SPY"
+        f"{n_picks} picks  |  avg return {avg_str}%  |  win rate {wr_str}%  |  P&L {pnl_str}",
+        color="white", fontsize=13, pad=12, usetex=False,
     )
-    ax1.set_ylabel("Portfolio Value", color="#aaaaaa")
-    ax1.legend(facecolor="#1a1a1a", edgecolor="#333333", labelcolor="white")
+    ax1.set_ylabel("Price (anchored to SPY on start date)", color="#aaaaaa")
+    ax1.legend(facecolor="#1a1a1a", edgecolor="#333333", labelcolor="white", fontsize=9)
     ax1.grid(axis="y", color="#222222", linewidth=0.8)
 
     # ── Bottom panel: per-pick return bars ──────────────────────────────────
     colors = ["#00d4aa" if r >= 0 else "#ff4d6d" for r in df["return_pct"]]
-    bars = ax2.bar(range(len(df)), df["return_pct"], color=colors, width=0.7)
+    ax2.bar(range(len(df)), df["return_pct"], color=colors, width=0.7)
     ax2.axhline(0, color="#555555", linewidth=0.8)
     ax2.set_xticks(range(len(df)))
     ax2.set_xticklabels(df["ticker"], rotation=60, ha="right", fontsize=8, color="#aaaaaa")
-    ax2.set_ylabel("Return %", color="#aaaaaa")
-    ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:.0f}%"))
+    ax2.set_ylabel("Return %%", color="#aaaaaa")
+    ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:+.0f}%%"))
     ax2.grid(axis="y", color="#222222", linewidth=0.8)
 
     plt.tight_layout(pad=2)
     out = "stock_performance.png"
     plt.savefig(out, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
-    print(f"\n📊  Chart saved → {out}")
+    print(f"Chart saved -> {out}")
     plt.show()
-
 # ── Summary table ─────────────────────────────────────────────────────────────
 
 def print_summary(picks: list[dict]):
@@ -432,12 +658,11 @@ def main():
     print(f"\nExtracting picks (Claude) …\n")
     picks = build_picks(episodes, cache)
 
-    print(f"\nFetching S&P 500 benchmark …")
-    benchmark = build_benchmark(picks)
-
     print_summary(picks)
 
     if not args.no_chart:
+        print(f"\nBuilding index chart …")
+        benchmark = build_benchmark(picks)
         plot_results(picks, benchmark)
 
 
